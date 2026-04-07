@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: rental_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: rental_db
+      MYSQL_USER: rental_user
+      MYSQL_PASSWORD: rental_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - rental_network
+
+  # Spring Boot Backend
+  backend:
+    build:
+      context: ./project_pfe
+      dockerfile: Dockerfile
+    container_name: rental_backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/rental_db
+      SPRING_DATASOURCE_USERNAME: rental_user
+      SPRING_DATASOURCE_PASSWORD: rental_pass
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+    networks:
+      - rental_network
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./front_pfe
+      dockerfile: Dockerfile
+    container_name: rental_frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - rental_network
+
+volumes:
+  mysql_data:
+
+networks:
+  rental_network:
+    driver: bridge
